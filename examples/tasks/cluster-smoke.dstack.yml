@@ -1,0 +1,50 @@
+type: task
+name: nodemesh-cluster-smoke
+nodes: 2
+image: nodemesh/torch-smoke:local
+user: root
+max_duration: 10m
+resources:
+  gpu: 2
+  disk: 5GB..
+  shm_size: 512MB
+volumes:
+  - /mnt/nodemesh_work:/work
+commands:
+  - |
+    set -eu
+    nvidia-smi -L
+    umask 077
+    probe=$(mktemp -p /work .nodemesh-smoke.XXXXXXXX)
+    script=$(mktemp)
+    trap 'rm -f -- "$probe" "$script"' EXIT
+    printf '%s\n' "$DSTACK_NODE_RANK" > "$probe"
+    test "$(cat "$probe")" = "$DSTACK_NODE_RANK"
+    printf 'WORKSPACE_OK rank=%s\n' "$DSTACK_NODE_RANK"
+    export NCCL_SOCKET_FAMILY=AF_INET
+    export NCCL_IB_DISABLE=1
+    # Set NCCL_SOCKET_IFNAME to your verified container-visible cluster interface if necessary.
+    cat > "$script" <<'PY'
+    import os
+    import datetime
+    import torch
+    import torch.distributed as dist
+
+    local_rank = int(os.environ["LOCAL_RANK"])
+    torch.cuda.set_device(local_rank)
+    dist.init_process_group("nccl", timeout=datetime.timedelta(seconds=120))
+    try:
+        rank, world = dist.get_rank(), dist.get_world_size()
+        expected = world * (world + 1) // 2
+        for elements in (1, 262144):
+            tensor = torch.full((elements,), rank + 1, dtype=torch.int32, device="cuda")
+            dist.all_reduce(tensor)
+            if not bool((tensor == expected).all().item()):
+                raise RuntimeError("AllReduce result mismatch")
+            print(f"NCCL_OK rank={rank} world={world} bytes={elements * 4} result={expected}", flush=True)
+    finally:
+        dist.destroy_process_group()
+    PY
+    torchrun --nnodes="$DSTACK_NODES_NUM" --nproc-per-node="$DSTACK_GPUS_PER_NODE" \
+      --node-rank="$DSTACK_NODE_RANK" --master-addr="$DSTACK_MASTER_NODE_IP" \
+      --master-port=29500 "$script"

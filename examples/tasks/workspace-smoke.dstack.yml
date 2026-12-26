@@ -1,0 +1,15 @@
+type: task
+name: nodemesh-workspace-smoke
+image: nodemesh/smoke:local
+user: root
+max_duration: 5m
+resources:
+  cpu: 1..
+  gpu: 1
+volumes:
+  # Conda stores absolute installation prefixes in several files.
+  - /mnt/nodemesh_work:/mnt/nodemesh_work
+commands:
+  - |
+    set -eu
+    /mnt/nodemesh_work/envs/base-py312/bin/python -c 'import sys, ssl, sqlite3; assert sys.version_info[:2] == (3, 12); print("CONDA_WORKSPACE_OK", sys.version.split()[0])'

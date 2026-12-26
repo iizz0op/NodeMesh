@@ -1,0 +1,36 @@
+{
+  "fleet": "nodemesh",
+  "project": "main",
+  "dstack": "dstack",
+  "ssh_user": "nodemesh",
+  "workspace_path": "/mnt/nodemesh_work",
+  "artifacts": {
+    "source": "gpu-a",
+    "port": 18731,
+    "secrets_file": "/home/nodemesh/.config/nodemesh-artifacts/server.secrets"
+  },
+  "nodes": [
+    {
+      "name": "gpu-a",
+      "host": "192.0.2.10",
+      "port": 22,
+      "identity_file": "~/.ssh/gpu-a",
+      "internal_ip": "198.51.100.10",
+      "workspace_uuid": "00000000-0000-4000-8000-000000000001",
+      "workspace_fsroot": "/nodemesh",
+      "gpu_count": 2,
+      "gpu_uuids": []
+    },
+    {
+      "name": "gpu-b",
+      "host": "192.0.2.11",
+      "port": 22,
+      "identity_file": "~/.ssh/gpu-b",
+      "internal_ip": "198.51.100.11",
+      "workspace_uuid": "00000000-0000-4000-8000-000000000002",
+      "workspace_fsroot": "/nodemesh",
+      "gpu_count": 2,
+      "gpu_uuids": []
+    }
+  ]
+}

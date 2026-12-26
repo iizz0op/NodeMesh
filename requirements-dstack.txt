@@ -1,0 +1,2 @@
+# Scheduler version used by the original deployment.
+dstack==0.19.0
